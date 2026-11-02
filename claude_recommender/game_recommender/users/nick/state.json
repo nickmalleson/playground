@@ -17,11 +17,11 @@
       "is_fresh": true
     },
     {
-      "id": "the-vanishing-of-ethan-carter",
-      "title": "The Vanishing of Ethan Carter",
-      "developer": "The Astronauts",
+      "id": "everybody-s-gone-to-the-rapture",
+      "title": "Everybody's Gone to the Rapture",
+      "developer": "The Chinese Room",
       "genre": "narrative-vignette",
-      "why": "Like Firewatch, it's a lonely walk through gorgeous wilderness piecing together a story from fragments, with the same melancholy tone you liked in What Remains of Edith Finch.",
+      "why": "Like The Vanishing of Ethan Carter, it drops you alone in a gorgeous, eerily empty countryside to piece together what happened to its missing residents through environmental traces and spectral replays.",
       "is_fresh": true
     },
     {
@@ -187,6 +187,14 @@
   ],
   "marks": {},
   "history": [
+    {
+      "id": "the-vanishing-of-ethan-carter",
+      "title": "The Vanishing of Ethan Carter",
+      "developer": "The Astronauts",
+      "genre": "narrative-vignette",
+      "mark": "loved",
+      "replaced_at": "2026-11-02T12:07:50+00:00"
+    },
     {
       "id": "the-last-of-us-part-ii",
       "title": "The Last of Us Part II",

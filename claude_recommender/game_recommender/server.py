@@ -327,6 +327,14 @@ def load_state(user: str, profile: dict[str, Any]) -> dict[str, Any]:
                 raise ValueError(f"missing key: {key}")
         # Added later; older state files won't have it
         st.setdefault("also_played", [])
+        # Drop marks for games no longer on the board (e.g. marked from a
+        # stale tab), otherwise the UI counts them but fresh-picks ignores them
+        on_board = {g["id"] for g in st["current_games"]}
+        stale = [gid for gid in st["marks"] if gid not in on_board]
+        for gid in stale:
+            del st["marks"][gid]
+        if stale:
+            log.info(f"dropped {len(stale)} stale mark(s) for {user!r}: {stale}")
         return st
     except Exception as e:
         backup = path.with_suffix(f".corrupt-{int(time.time())}.json")
@@ -747,6 +755,9 @@ def api_mark():
     log.info(f"mark  user={CURRENT_USER!r}  id={game_id!r}  patch={patch}")
 
     state = load_state(CURRENT_USER, PROFILE)
+    if game_id not in {g["id"] for g in state["current_games"]}:
+        log.warning(f"mark ignored: {game_id!r} is not on the board (stale page?)")
+        return jsonify({"ok": False, "error": "That game is no longer on the board — reload the page."}), 409
     cur = state["marks"].get(game_id, {"played": False, "like": None})
     cur = {**cur, **patch}
     if patch.get("like") in ("love", "meh"):
