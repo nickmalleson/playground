@@ -132,8 +132,10 @@ the favourites prompt is skipped.
 
 Below the reading list, the **Books read elsewhere** section lets you record
 books you've read outside the app, each marked Loved / Read / Passed. They are
-never recommended, and loved/passed ones feed into Claude's picks the same way
-as books you mark on the board (stored as `also_read` in `state.json`).
+never recommended. Claude also sees your reaction to each one, but gives these
+books less weight than the books you mark on the board, because many of them
+only record which books by your favourite authors you have already read
+(stored as `also_read` in `state.json`).
 
 ## What you'll see in the terminal
 

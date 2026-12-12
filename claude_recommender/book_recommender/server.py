@@ -516,7 +516,7 @@ def migrate_legacy_if_needed() -> None:
 
 SYSTEM_PROMPT = """You recommend books. The user gives you a list of their original favourite books and authors, a list of titles to avoid, and a list of "slots to replace" — each slot has a genre and a mark indicating how the user reacted to the book it's replacing. For each slot, return one new recommendation.
 
-"lovedSoFar" lists books the user has loved in this app so far (including in earlier rounds) — treat them like extra favourites and let them drive your picks as much as originalFavourites do. "passedSoFar" lists books they did not take to — steer away from that style. "alsoRead" lists books read outside this app with the user's reaction; the loved/passed ones are already in those two lists. avoidTitles lists other books the user has already seen or read (no strong reaction). Never recommend anything in lovedSoFar, passedSoFar, alsoRead or avoidTitles.
+"lovedSoFar" lists books recommended in this app that the user loved (including in earlier rounds). They show what the user enjoys beyond their original favourites, so treat them like extra favourites and let them drive your picks as much as originalFavourites do. "passedSoFar" lists recommendations they did not take to — steer away from that style. "alsoRead" lists books the user has read outside this app, each with their reaction (loved, read or passed). Many of these simply record which books by favourite authors the user has already read, so give them less weight than lovedSoFar and use them mainly to avoid repeats. avoidTitles lists other books the user has already seen or read (no strong reaction). Never recommend anything in lovedSoFar, passedSoFar, alsoRead or avoidTitles.
 
 Output format: your entire reply must be a single JSON array. The first character must be [ and the last must be ]. No prose, no preamble, no code fences, no commentary.
 
@@ -984,8 +984,11 @@ def api_fresh_picks():
         {"title": e["title"], "reaction": label_for_mark({"read": True, "like": e.get("like")})}
         for e in state["also_read"]
     ]
-    # Taste signal accumulates across rounds: books on the board now, books
-    # replaced in earlier rounds (history keeps their mark), and alsoRead.
+    # Reactions to the app's own recommendations accumulate across rounds:
+    # books on the board now and books replaced in earlier rounds (history
+    # keeps their mark). Books read elsewhere are sent only in alsoRead. Many
+    # of them record which books by favourite authors the user has read, and
+    # counting them as loved would outweigh the books discovered in the app.
     def with_reaction(reaction: str) -> list[str]:
         return (
             [
@@ -995,19 +998,18 @@ def api_fresh_picks():
                 and state["marks"].get(b["id"], {}).get("like")
             ]
             + [f"{h['title']} by {h['author']}" for h in state["history"] if h.get("mark") == reaction]
-            + [e["title"] for e in state["also_read"] if e.get("like") and label_for_mark(e) == reaction]
         )
 
     loved_so_far = with_reaction("loved")
     passed_so_far = with_reaction("passed")
     # Loved/passed books are already listed above; keep them out of avoidTitles
     # so the model doesn't read a loved book as something to steer clear of.
+    # Books read elsewhere are already listed in alsoRead.
     already_listed = {t.casefold() for t in loved_so_far + passed_so_far}
     avoid_titles = [
         t for t in (
             [f"{b['title']} by {b['author']}" for b in state["current_books"]]
             + [f"{h['title']} by {h['author']}" for h in state["history"]]
-            + [e["title"] for e in state["also_read"]]
         )
         if t.casefold() not in already_listed
     ]

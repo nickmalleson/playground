@@ -46,11 +46,12 @@ def test_fresh_picks_payload_includes_also_read(client, monkeypatch):
     monkeypatch.setattr(server, "call_claude", fake_call_claude)
 
     assert client.post("/api/fresh-picks").status_code == 200
-    assert "Piranesi" not in seen["avoidTitles"]  # loved, so listed in lovedSoFar instead
     assert seen["alsoRead"] == [{"title": "Piranesi", "reaction": "loved"}]
+    assert "Piranesi" not in seen["avoidTitles"]  # already in alsoRead
+    assert "Piranesi" not in seen["lovedSoFar"]   # reserved for books loved on the board
 
 
-def test_fresh_picks_signals_loved_and_passed_from_history_and_also_read(client, monkeypatch):
+def test_fresh_picks_keeps_also_read_out_of_loved_passed_and_avoid(client, monkeypatch):
     # Seed history with books replaced in earlier rounds
     st = server.load_state("test", server.PROFILE)
     st["history"] = [
@@ -64,6 +65,7 @@ def test_fresh_picks_signals_loved_and_passed_from_history_and_also_read(client,
     server.save_state("test", st)
     client.post("/api/also-read", json={"title": "Piranesi", "like": "love"})
     client.post("/api/also-read", json={"title": "Ringworld", "like": "meh"})
+    client.post("/api/also-read", json={"title": "Neuromancer", "like": None})
     client.post("/api/mark", json={"id": "hyperion", "patch": {"like": "love"}})
 
     seen = {}
@@ -73,9 +75,16 @@ def test_fresh_picks_signals_loved_and_passed_from_history_and_also_read(client,
     monkeypatch.setattr(server, "call_claude", fake_call_claude)
     assert client.post("/api/fresh-picks").status_code == 200
 
-    assert seen["lovedSoFar"] == ["Hyperion by Dan Simmons", "Dune by Frank Herbert", "Piranesi"]
-    assert seen["passedSoFar"] == ["Foundation by Isaac Asimov", "Ringworld"]
+    # Loved/passed come only from the app's own recommendations (board + history)
+    assert seen["lovedSoFar"] == ["Hyperion by Dan Simmons", "Dune by Frank Herbert"]
+    assert seen["passedSoFar"] == ["Foundation by Isaac Asimov"]
+    # Books read elsewhere are listed once, with their reaction
+    assert seen["alsoRead"] == [
+        {"title": "Piranesi", "reaction": "loved"},
+        {"title": "Ringworld", "reaction": "passed"},
+        {"title": "Neuromancer", "reaction": "read"},
+    ]
     assert "Solaris by Stanisław Lem" in seen["avoidTitles"]
     assert "Solaris by Stanisław Lem" not in seen["lovedSoFar"]
-    for t in seen["lovedSoFar"] + seen["passedSoFar"]:
+    for t in seen["lovedSoFar"] + seen["passedSoFar"] + [e["title"] for e in seen["alsoRead"]]:
         assert t not in seen["avoidTitles"]
